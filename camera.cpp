@@ -178,10 +178,38 @@ void Camera::applyViewingTransform() {
 
 	// Place the camera at mPosition, aim the camera at
 	// mLookAt, and twist the camera such that mUpVector is up
-	gluLookAt(	mPosition[0], mPosition[1], mPosition[2],
+	lookAt(	mPosition[0], mPosition[1], mPosition[2],
 				mLookAt[0],   mLookAt[1],   mLookAt[2],
 				mUpVector[0], mUpVector[1], mUpVector[2]);
 }
 
+void Camera::lookAt(Vec3f eye, Vec3f at, Vec3f up)
+{
+	Vec3f forward = eye - at;
+	forward.normalize();                 // make unit length
+	// compute the left vector    up.cross(forward)
+	Vec3f left{ up[1] * forward[2] - up[2] * forward[1], -up[0] * forward[2] + up[2] * forward[0], up[0] * forward[1] - up[1] * forward[0] }; // cross product
+	left.normalize();
+	// recompute the orthonormal up vector    forward.cross(left)
+	Vec3f u{ forward[1] * left[2] - forward[2] * left[1], -forward[0] * left[2] + forward[2] * left[0], forward[0] * left[1] - forward[1] * left[0] };    // cross product
+	double rotMat[16] = { left[0],u[0],forward[0],0,left[1],u[1],forward[1],0,left[2],u[2],forward[2],0,0,0,0,1 };
+	glMultMatrixd(rotMat);
+	glTranslated(-eye[0], -eye[1], -eye[2]);
+}
+void Camera::lookAt(GLdouble eyex,
+	GLdouble eyey,
+	GLdouble eyez,
+	GLdouble centerx,
+	GLdouble centery,
+	GLdouble centerz,
+	GLdouble upx,
+	GLdouble upy,
+	GLdouble upz)
+{
+	Vec3f eye{ (float)eyex,(float)eyey,(float)eyez };
+	Vec3f at{ (float)centerx,(float)centery,(float)centerz };
+	Vec3f up{ (float)upx,(float)upy,(float)upz };
+	lookAt(eye, at, up);
+}
 
 #pragma warning(pop)

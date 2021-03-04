@@ -5,6 +5,7 @@
 
 #include "vec.h"
 #include "mat.h"
+#include <Fl/gl.h>
 
 //==========[ class Camera ]===================================================
 
@@ -83,6 +84,7 @@ public:
 
 	// gluLookAt equivalent
 	void lookAt(Vec3f eye, Vec3f at, Vec3f up);
+    void lookAt(GLdouble eyex, GLdouble eyey, GLdouble eyez, GLdouble centerx, GLdouble centery, GLdouble centerz, GLdouble upx, GLdouble upy, GLdouble upz);
 };
 
 #endif
