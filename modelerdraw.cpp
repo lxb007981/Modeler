@@ -416,6 +416,46 @@ void drawTriangle( double x1, double y1, double z1,
     }
 }
 
+void drawTorus(double Radius, double TubeRadius, int numSegSides, int numSeg)
+{
+	const double PI = 3.1415926535897932384626433832795;
+	double sideDelta = 2.0 * PI / numSegSides;
+	double ringDelta = 2.0 * PI / numSeg;
+	double theta = 0;
+	double cosTheta = 1.0;
+	double sinTheta = 0.0;
+	double theta1 = 0;
+	double cosTheta1 = 0;
+	double sinTheta1 = 0;
+	double phi, sinPhi, cosPhi;
+	double dist;
+	glColor3f(1.00f, 0.0f, 0.0f);
+	for (int i = 0; i < numSeg; i++)
+	{
+		theta1 = theta + ringDelta;
+		cosTheta1 = cos(theta1);
+		sinTheta1 = sin(theta1);
+		glBegin(GL_QUAD_STRIP);
+		phi = 0;
+		for (int j = 0; j <= numSegSides; j++)
+		{
+			phi = phi + sideDelta;
+			cosPhi = cos(phi);
+			sinPhi = sin(phi);
+			dist = Radius + (TubeRadius * cosPhi);
+
+			glNormal3f(cosTheta * cosPhi, sinTheta * cosPhi, sinPhi);
+			glVertex3f(cosTheta * dist, sinTheta * dist, TubeRadius * sinPhi);
+
+			glNormal3f(cosTheta1 * cosPhi, sinTheta1 * cosPhi, sinPhi);
+			glVertex3f(cosTheta1 * dist, sinTheta1 * dist, TubeRadius * sinPhi);
+		}
+		glEnd();
+		theta = theta1;
+		cosTheta = cosTheta1;
+		sinTheta = sinTheta1;
+	}
+}
 
 
 

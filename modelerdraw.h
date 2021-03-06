@@ -94,4 +94,6 @@ void drawTriangle( double x1, double y1, double z1,
 			       double x2, double y2, double z2,
 			       double x3, double y3, double z3 );
 
+void drawTorus(double Radius = 5, double TubeRadius = 1, int numSegSides = 20, int numSeg = 30);
+
 #endif
