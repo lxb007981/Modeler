@@ -70,6 +70,7 @@ void SampleModel::draw()
 	glPopMatrix();
 }
 
+/*
 int main()
 {
 	// Initialize the controls
@@ -81,7 +82,12 @@ int main()
     controls[ZPOS] = ModelerControl("Z Position", -5, 5, 0.1f, 0);
     controls[HEIGHT] = ModelerControl("Height", 1, 2.5, 0.1f, 1);
 	controls[ROTATE] = ModelerControl("Rotate", -135, 135, 1, 0);
+	controls[XLIGHT] = ModelerControl("Light X Position", -30, 30, 0.3f, 0);
+	controls[YLIGHT] = ModelerControl("Light Y Position", -30, 30, 0.3f, 0);
+	controls[ZLIGHT] = ModelerControl("Light Z Position", -30, 30, 0.3f, 0);
+	controls[LIGHTINTENSITY] = ModelerControl("Light Intensity", 0, 5, 0.1f, 1);
 
     ModelerApplication::Instance()->Init(&createSampleModel, controls, NUMCONTROLS);
     return ModelerApplication::Instance()->Run();
 }
+*/

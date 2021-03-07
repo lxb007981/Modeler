@@ -298,6 +298,7 @@ void drawTextureBox( double x, double y, double z )
     // NOT IMPLEMENTED, SORRY (ehsu)
 }
 
+// cylinder draw at x,y origin, elongate towards positive z
 void drawCylinder( double h, double r1, double r2 )
 {
     ModelerDrawState *mds = ModelerDrawState::Instance();
@@ -378,6 +379,19 @@ void drawCylinder( double h, double r1, double r2 )
     }
     
 }
+
+
+
+// capped cylinder draw at x,y origin, elongate towards positive z
+void drawCappedCylinder(double h, double r1, double r2)
+{
+    drawSphere(r1);
+    drawCylinder(h, r1, r2);
+    glTranslated(0,0,h);
+    drawSphere(r2);
+    glTranslated(0, 0, -h);
+}
+
 void drawTriangle( double x1, double y1, double z1,
                    double x2, double y2, double z2,
                    double x3, double y3, double z3 )
