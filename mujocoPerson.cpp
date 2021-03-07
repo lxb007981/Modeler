@@ -3,6 +3,7 @@
 #include "modelerview.h"
 #include "modelerapp.h"
 #include "modelerdraw.h"
+#include "customdraw.h"
 #include <FL/gl.h>
 
 #include "modelerglobals.h"
@@ -32,6 +33,9 @@ void MujocoPerson::draw()
 	// matrix stuff.  Unless you want to fudge directly with the 
 	// projection matrix, don't bother with this ...
 	ModelerView::draw();
+
+	// put the light source
+	positionLightSource(VAL(XLIGHT), VAL(YLIGHT), VAL(ZLIGHT), VAL(LIGHTINTENSITY));
 
 	// draw the floor
 	setAmbientColor(.1f, .1f, .1f);
@@ -216,6 +220,11 @@ int main()
 	// stepsize, defaultvalue)
 	ModelerControl controls[NUMCONTROLS];
 	
+	controls[XLIGHT] = ModelerControl("Light X Position", -10.0f, 10.0f, 0.3f, 0);
+	controls[YLIGHT] = ModelerControl("Light Y Position", 5.0f, 15.0f, 0.3f, 5.0f);
+	controls[ZLIGHT] = ModelerControl("Light Z Position", -10.0f, 10.0f, 0.3f, 0);
+	controls[LIGHTINTENSITY] = ModelerControl("Light Intensity", 0.0F, 1.0f, 0.1f, 0.5f);
+
 	controls[XCOREPOS] = ModelerControl("X Position", -5, 5, 0.1f, 0);
 	controls[YCOREPOS] = ModelerControl("Y Position", 0.0, 20.0, 1.0f, 0);
 	controls[ZCOREPOS] = ModelerControl("Z Position", -5, 5, 0.1f, 0);
@@ -264,11 +273,6 @@ int main()
 	controls[XRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around X Axis", 0, 160, 1, 0);
 	//controls[YRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around Y Axis", 0, 160, 1, 0);
 	//controls[ZRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around Z Axis", -60, 60, 1, 0);
-
-	controls[XLIGHT] = ModelerControl("Light X Position", -30, 30, 0.3f, 0);
-	controls[YLIGHT] = ModelerControl("Light Y Position", -30, 30, 0.3f, 0);
-	controls[ZLIGHT] = ModelerControl("Light Z Position", -30, 30, 0.3f, 0);
-	controls[LIGHTINTENSITY] = ModelerControl("Light Intensity", 0, 5, 0.1f, 1);
 
 	ModelerApplication::Instance()->Init(&createSampleModel, controls, NUMCONTROLS);
 	return ModelerApplication::Instance()->Run();

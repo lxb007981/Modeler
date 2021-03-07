@@ -1,0 +1,18 @@
+// customdraw.h
+
+// Contains object and routines related to rendering things
+
+#ifndef CUSTOMDRAW_H
+#define CUSTOMDRAW_H
+
+#include <FL/gl.h>
+#include <cstdio>
+
+#include "modelerglobals.h"
+
+// Draw a cylinder with two circles capping the two wnds of cylinder 
+void drawCappedCylinder(double h, double r1, double r2);
+
+void positionLightSource(GLdouble xlight, GLdouble ylight, GLdouble zlight, GLdouble intensity);
+
+#endif

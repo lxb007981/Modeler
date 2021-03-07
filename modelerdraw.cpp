@@ -293,103 +293,91 @@ void drawBox( double x, double y, double z )
     }
 }
 
-void drawTextureBox( double x, double y, double z )
-{
-    // NOT IMPLEMENTED, SORRY (ehsu)
-}
-
 // cylinder draw at x,y origin, elongate towards positive z
-void drawCylinder( double h, double r1, double r2 )
+void drawCylinder(double h, double r1, double r2)
 {
-    ModelerDrawState *mds = ModelerDrawState::Instance();
+    ModelerDrawState* mds = ModelerDrawState::Instance();
     int divisions;
 
-	_setupOpenGl();
-    
-    switch(mds->m_quality)
+    _setupOpenGl();
+
+    switch (mds->m_quality)
     {
-    case HIGH: 
+    case HIGH:
         divisions = 32; break;
-    case MEDIUM: 
+    case MEDIUM:
         divisions = 20; break;
     case LOW:
         divisions = 12; break;
     case POOR:
         divisions = 8; break;
     }
-    
+
     if (mds->m_rayFile)
     {
         _dump_current_modelview();
-        fprintf(mds->m_rayFile, 
-            "cone { height=%f; bottom_radius=%f; top_radius=%f;\n", h, r1, r2 );
+        fprintf(mds->m_rayFile,
+            "cone { height=%f; bottom_radius=%f; top_radius=%f;\n", h, r1, r2);
         _dump_current_material();
-        fprintf(mds->m_rayFile, "})\n" );
+        fprintf(mds->m_rayFile, "})\n");
     }
     else
     {
         GLUquadricObj* gluq;
-        
+
         /* GLU will again do the work.  draw the sides of the cylinder. */
         gluq = gluNewQuadric();
-        gluQuadricDrawStyle( gluq, GLU_FILL );
-        gluQuadricTexture( gluq, GL_TRUE );
-        gluCylinder( gluq, r1, r2, h, divisions, divisions);
-        gluDeleteQuadric( gluq );
-        
-        if ( r1 > 0.0 )
+        gluQuadricDrawStyle(gluq, GLU_FILL);
+        gluQuadricTexture(gluq, GL_TRUE);
+        gluCylinder(gluq, r1, r2, h, divisions, divisions);
+        gluDeleteQuadric(gluq);
+
+        if (r1 > 0.0)
         {
-        /* if the r1 end does not come to a point, draw a flat disk to
-            cover it up. */
-            
+            /* if the r1 end does not come to a point, draw a flat disk to
+                cover it up. */
+
             gluq = gluNewQuadric();
-            gluQuadricDrawStyle( gluq, GLU_FILL );
-            gluQuadricTexture( gluq, GL_TRUE );
-            gluQuadricOrientation( gluq, GLU_INSIDE );
-            gluDisk( gluq, 0.0, r1, divisions, divisions);
-            gluDeleteQuadric( gluq );
+            gluQuadricDrawStyle(gluq, GLU_FILL);
+            gluQuadricTexture(gluq, GL_TRUE);
+            gluQuadricOrientation(gluq, GLU_INSIDE);
+            gluDisk(gluq, 0.0, r1, divisions, divisions);
+            gluDeleteQuadric(gluq);
         }
-        
-        if ( r2 > 0.0 )
+
+        if (r2 > 0.0)
         {
-        /* if the r2 end does not come to a point, draw a flat disk to
-            cover it up. */
-            
-            /* save the current matrix mode. */	
+            /* if the r2 end does not come to a point, draw a flat disk to
+                cover it up. */
+
+                /* save the current matrix mode. */
             int savemode;
-            glGetIntegerv( GL_MATRIX_MODE, &savemode );
-            
+            glGetIntegerv(GL_MATRIX_MODE, &savemode);
+
             /* translate the origin to the other end of the cylinder. */
-            glMatrixMode( GL_MODELVIEW );
+            glMatrixMode(GL_MODELVIEW);
             glPushMatrix();
-            glTranslated( 0.0, 0.0, h );
-            
+            glTranslated(0.0, 0.0, h);
+
             /* draw a disk centered at the new origin. */
             gluq = gluNewQuadric();
-            gluQuadricDrawStyle( gluq, GLU_FILL );
-            gluQuadricTexture( gluq, GL_TRUE );
-            gluQuadricOrientation( gluq, GLU_OUTSIDE );
-            gluDisk( gluq, 0.0, r2, divisions, divisions);
-            gluDeleteQuadric( gluq );
-            
+            gluQuadricDrawStyle(gluq, GLU_FILL);
+            gluQuadricTexture(gluq, GL_TRUE);
+            gluQuadricOrientation(gluq, GLU_OUTSIDE);
+            gluDisk(gluq, 0.0, r2, divisions, divisions);
+            gluDeleteQuadric(gluq);
+
             /* restore the matrix stack and mode. */
             glPopMatrix();
-            glMatrixMode( savemode );
+            glMatrixMode(savemode);
         }
     }
-    
+
 }
 
-
-
-// capped cylinder draw at x,y origin, elongate towards positive z
-void drawCappedCylinder(double h, double r1, double r2)
+void drawTextureBox( double x, double y, double z )
 {
-    drawSphere(r1);
-    drawCylinder(h, r1, r2);
-    glTranslated(0,0,h);
-    drawSphere(r2);
-    glTranslated(0, 0, -h);
+    // NOT IMPLEMENTED, SORRY (ehsu)
 }
 
 void drawTriangle( double x1, double y1, double z1,
