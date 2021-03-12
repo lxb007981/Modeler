@@ -77,6 +77,7 @@ public:
     //-----------------------------------------------------
     void clickMouse( MouseAction_t action, int x, int y );
     void dragMouse( int x, int y );
+    void adjustTwist(int dy);
     void releaseMouse( int x, int y );
     
     //---[ Viewing Transform ]--------------------------------

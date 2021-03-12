@@ -27,8 +27,8 @@ int ModelerView::handle(int event)
 	unsigned eventCoordY = Fl::event_y();
 	unsigned eventButton = Fl::event_button();
 	unsigned eventState  = Fl::event_state();
-
-	switch(event)	 
+	int eventDy = 0; 
+	switch(event)
 	{
 	case FL_PUSH:
 		{
@@ -66,6 +66,12 @@ int ModelerView::handle(int event)
           //  printf("release %d %d\n", eventCoordX, eventCoordY);
 		}
 		break;
+	case FL_MOUSEWHEEL:
+		{
+			eventDy = Fl::event_dy();
+			m_camera->adjustTwist(eventDy);
+			break;
+		}
 	default:
 		return 0;
 	}

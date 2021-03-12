@@ -15,7 +15,7 @@ const float kMouseRotationSensitivity		= 1.0f/90.0f;
 const float kMouseTranslationXSensitivity	= 0.03f;
 const float kMouseTranslationYSensitivity	= 0.03f;
 const float kMouseZoomSensitivity			= 0.08f;
-
+const float kTwistSensitivity				= 0.03f;
 void MakeDiagonal(Mat4f &m, float k)
 {
 	register int i,j;
@@ -90,11 +90,17 @@ void Camera::calculateViewingTransformParameters()
 	mPosition = Vec3f(0,0,0);
 	// grouped for (mat4 * vec3) ops instead of (mat4 * mat4) ops
 	mPosition = originXform * (azimXform * (elevXform * (dollyXform * mPosition)));
+	float twist = getTwist();
+	float xVecInEyeCoord = cos(twist), yVecInEyeCoord = sin(twist);
+	float norm = sqrt(xVecInEyeCoord * xVecInEyeCoord + yVecInEyeCoord * yVecInEyeCoord);
+	xVecInEyeCoord = xVecInEyeCoord / norm; yVecInEyeCoord = yVecInEyeCoord / norm;
 
 	if ( fmod((double)mElevation, 2.0*M_PI) < 3*M_PI/2 && fmod((double)mElevation, 2.0*M_PI) > M_PI/2 )
-		mUpVector= Vec3f(0,-1,0);
+		//mUpVector= Vec3f(0,-1,0);
+		mUpVector = Vec3f(yVecInEyeCoord, -xVecInEyeCoord, 0);
 	else
-		mUpVector= Vec3f(0,1,0);
+		//mUpVector= Vec3f(0,1,0);
+		mUpVector = Vec3f(yVecInEyeCoord, xVecInEyeCoord, 0);
 
 	mDirtyTransform = false;
 }
@@ -159,13 +165,19 @@ void Camera::dragMouse( int x, int y )
 			break;
 		}
 	case kActionTwist:
-		// Not implemented
+		// Implemented using Camera::adjustTwist(int dy)
+		break;
 	default:
 		break;
 	}
 
 }
-
+void Camera::adjustTwist(int dy) {
+	mCurrentMouseAction = kActionTwist;
+	float dTwist = dy * kTwistSensitivity;
+	setTwist(getTwist() + dTwist);
+	mCurrentMouseAction = kActionNone;
+}
 void Camera::releaseMouse( int x, int y )
 {
 	mCurrentMouseAction = kActionNone;
