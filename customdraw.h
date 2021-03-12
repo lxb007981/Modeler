@@ -15,4 +15,8 @@ void drawCappedCylinder(double h, double r1, double r2);
 
 void positionLightSource(GLdouble xlight, GLdouble ylight, GLdouble zlight, GLdouble intensity);
 
+void loadTextureImage(char* iname); //call it before drawTorus()
+
+void drawTorus(double Radius = 5, double TubeRadius = 1, int numSegSides = 20, int numSeg = 30);
+
 #endif

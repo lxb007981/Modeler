@@ -71,5 +71,8 @@
     <ClInclude Include="customdraw.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="mujocoPerson.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

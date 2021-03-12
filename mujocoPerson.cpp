@@ -5,18 +5,11 @@
 #include "modelerdraw.h"
 #include "customdraw.h"
 #include <FL/gl.h>
-
+#include "mujocoPerson.h"
 #include "modelerglobals.h"
+#include <cmath>
 
-// To make a SampleModel, we inherit off of ModelerView
-class MujocoPerson : public ModelerView
-{
-public:
-	MujocoPerson(int x, int y, int w, int h, char* label)
-		: ModelerView(x, y, w, h, label) { }
 
-	virtual void draw();
-};
 
 // We need to make a creator function, mostly because of
 // nasty API stuff that we'd rather stay away from.
@@ -32,8 +25,14 @@ void MujocoPerson::draw()
 	// This call takes care of a lot of the nasty projection 
 	// matrix stuff.  Unless you want to fudge directly with the 
 	// projection matrix, don't bother with this ...
+	bool isAnimating = ModelerApplication::Instance()->GetAnimating();
+	if (isAnimating)
+	{
+		currentFrame = (currentFrame + 6) % 360;
+	}
 	ModelerView::draw();
-
+	glClearColor(0.8f, 0.8f, 0.8f, 0.8f);
+	glClear(GL_COLOR_BUFFER_BIT);
 	// put the light source
 	positionLightSource(VAL(XLIGHT), VAL(YLIGHT), VAL(ZLIGHT), VAL(LIGHTINTENSITY));
 
@@ -41,176 +40,186 @@ void MujocoPerson::draw()
 	setAmbientColor(.1f, .1f, .1f);
 	setDiffuseColor(COLOR_RED);
 	glPushMatrix();
-	glTranslated(-5, -5, -5);
-	drawBox(10, 0.01f, 10);
+		glTranslated(-5, -5, -5);
+		drawBox(10, 0.01f, 10);
 	glPopMatrix();
 
 	// draw the mujoco humanoid
 	setAmbientColor(.1f, .1f, .1f);
 	setDiffuseColor(COLOR_BROWN);
 	glPushMatrix(); // The floor transformation matrix
+		// Root from the core torso T1
+		glScaled(VAL(SCALE), VAL(SCALE), VAL(SCALE)); // size of the figure, enlarge
+		glTranslated(VAL(XCOREPOS), VAL(YCOREPOS), VAL(ZCOREPOS)); // Core torso position
+		glRotated(VAL(XCOREROTATE), 1.0, 0.0, 0.0);
+		glRotated(VAL(YCOREROTATE), 0.0, 1.0, 0.0);
+		glRotated(VAL(ZCOREROTATE), 0.0, 0.0, 1.0);
+		
+		glPushMatrix(); // L2 the core torso transformation matrix
+			// start to draw T1 torso -- chest
+			double chestButR = 0.5;
+			double chestWidth = 3 * chestButR;
+			glRotated(90.0, 0.0, 1.0, 0.0); // T1 torsor is horizontal
+			glTranslated(0,0,-chestWidth/2);// middle of chest in the center
+			drawCappedCylinder(chestWidth, chestButR,chestButR);
+		glPopMatrix(); // recover L2 the chest transformation matrix for current matrix transformation
+		
+		glPushMatrix(); // store L2 the chest transformation matrix onto matrix stack
+			// start to draw T2 torsor -- shoulder
+			double shoulderButR = 1.1*chestButR;
+			double shoulderWidth = 4 * shoulderButR;
+			if (isAnimating)
+			{
+				ModelerApplication::Instance()->SetControlValue(XSHOULDERROTATE, 15 * sin(currentFrame * PI / 180));
+			}
+			glRotated(VAL(YSHOULDERROTATE), 0.0, 1.0, 0.0); // allow shoulder to rotate slightly from the chest
+			glRotated(VAL(XSHOULDERROTATE), 1.0, 0.0, 0.0);
+			glRotated(VAL(ZSHOULDERROTATE), 0.0, 0.0, 1.0);
+			glTranslated(0, chestButR+shoulderButR+0.2, 0); // position of middle shoulder
+			
+			glPushMatrix(); // push L3 the middle shoulder transformation matrix onto matrix stack
+				glRotated(90.0, 0.0, 1.0, 0.0); // shoulder torsor is horizontal
+				glTranslated(0, 0, -shoulderWidth/2);
+				drawCappedCylinder(shoulderWidth, shoulderButR, shoulderButR);
+			glPopMatrix(); // recover L3 the middle shoulder transformation matrix for current matrix transformation
+		
+			glPushMatrix(); // store L3 the shoulder transformation matrix onto matrix stack
+				// start to draw H -- head
+				double headR = chestButR * 1.5;
+				double neckLength = chestWidth;
+				glRotated(VAL(XHEADROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+				glRotated(VAL(YHEADROTATE), 0.0, 1.0, 0.0); // look left look right rotation 
+				glRotated(VAL(ZHEADROTATE), 0.0, 0.0, 1.0); // left right lean rotation
+				glTranslated(0, neckLength, 0); // this translation is the neck
+				drawSphere(headR);
+			glPopMatrix(); // recover the middle shoulder transformation matrix onto current matrix transformation
+		
+			glPushMatrix(); // store the middle shoulder transformation matrix onto matrix stack
+				// start to draw left upper arm
+				double upperArm = 5* chestButR;
+				double upperArmR = 0.5 * chestButR;
+				glTranslated(-shoulderWidth / 2 - shoulderWidth / 5 - shoulderButR, 0, 0);
+				if (isAnimating)
+				{
+					ModelerApplication::Instance()->SetControlValue(XLEFTARMROTATE, 40 * (-1) * sin(currentFrame * PI / 180) + 90);
+				}
+				glRotated(VAL(XLEFTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+				glRotated(VAL(ZLEFTARMROTATE), 0.0, 0.0, 1.0);
+				glRotated(VAL(YLEFTARMROTATE), 0.0, 1.0, 0.0); 
+				glTranslated(0, 0, -shoulderButR*0.5);
+				drawCappedCylinder(upperArm, upperArmR, upperArmR);
 
-	// Root from the core torso T1
-	glScaled(VAL(SCALE), VAL(SCALE), VAL(SCALE)); // size of the figure, enlarge
-	glTranslated(VAL(XCOREPOS), VAL(YCOREPOS), VAL(ZCOREPOS)); // Core torso position
-	glRotated(VAL(XCOREROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(YCOREROTATE), 0.0, 1.0, 0.0);
-	glRotated(VAL(ZCOREROTATE), 0.0, 0.0, 1.0);
+				// start to draw left lower arm
+				glTranslated(0, 0, upperArm+upperArmR*1.5);
+				double lowerArm = upperArm;
+				double lowerArmR = 0.8 * upperArmR;
+				glRotated(VAL(XLEFTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+				//glRotated(VAL(ZLEFTLOWERARMROTATE), 0.0, 0.0, 1.0);
+				glRotated(VAL(YLEFTLOWERARMROTATE), 0.0, 1.0, 0.0);
+				drawCappedCylinder(lowerArm, lowerArmR, lowerArmR);
+				glTranslated(0, 0, lowerArm + lowerArmR * 2);
+				drawSphere(lowerArmR*2); // This is supposed to be a hand, feel free to change this.
+			glPopMatrix();  // recover the middle shoulder transformation matrix
+		
+			glPushMatrix(); // push the middle shoulder transformation matrix onto matrx stack
+				// start to draw right upper arm
+				glTranslated(shoulderWidth / 2 + shoulderWidth / 5 + shoulderButR, 0, 0);
+				if (isAnimating)
+				{
+					ModelerApplication::Instance()->SetControlValue(XRIGHTARMROTATE, 40 * (-1) * sin(currentFrame * PI / 180) + 90);
+				}
+				glRotated(VAL(XRIGHTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+				glRotated(VAL(ZRIGHTARMROTATE), 0.0, 0.0, 1.0);
+				glRotated(VAL(YRIGHTARMROTATE), 0.0, 1.0, 0.0);
+				glTranslated(0, 0, -shoulderButR * 0.5);
+				drawCappedCylinder(upperArm, upperArmR, upperArmR);
+
+				// start to draw right lower arm
+				glTranslated(0, 0, upperArm + upperArmR * 1.5);
+				glRotated(VAL(XRIGHTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+				//glRotated(VAL(ZRIGHTLOWERARMROTATE), 0.0, 0.0, 1.0);
+				glRotated(VAL(YRIGHTLOWERARMROTATE), 0.0, 1.0, 0.0);
+				drawCappedCylinder(lowerArm, lowerArmR, lowerArmR);
+				glTranslated(0, 0, lowerArm + lowerArmR * 2);
+				drawSphere(lowerArmR * 2); // This is supposed to be a hand, feel free to change this.
+			glPopMatrix(); // recover the middle shoulder transformation onto current matrix transformation
+		glPopMatrix(); // recover the chest transformation onto current matrix transformation
+		
+		// start to draw belly, no push pop required
+		double bellyButR = chestButR;
+		double bellyWidth = chestWidth;
+		if (isAnimating)
+		{
+			ModelerApplication::Instance()->SetControlValue(XBELLYROTATE, 50 * sin(currentFrame * PI / 180));
+		}
+		glRotated(VAL(YBELLYROTATE), 0.0, 1.0, 0.0); // allow belly to rotate slightly from the chest
+		glRotated(VAL(XBELLYROTATE), 1.0, 0.0, 0.0);
+		glRotated(VAL(ZBELLYROTATE), 0.0, 0.0, 1.0);
+		glTranslated(0, -bellyButR - chestButR - VAL(BELLYLENGTH)/2, 0); // position of middle belly
+		
+		glPushMatrix(); // push the middle belly matrix to draw hip
+			glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
+			glTranslated(0, 0, -bellyWidth / 2);
+			drawCappedCylinder(bellyWidth, bellyButR, bellyButR);
+		glPopMatrix(); // recover middle belly
+
+		// continue to draw Hip
+		double hipButR = 1.2*chestButR;
+		double hipWidth = 3 * hipButR;
+		glRotated(VAL(YHIPROTATE), 0.0, 1.0, 0.0); // allow hip to rotate slightly from the chest
+		glRotated(VAL(XHIPROTATE), 1.0, 0.0, 0.0);
+		glRotated(VAL(ZHIPROTATE), 0.0, 0.0, 1.0);
+		glTranslated(0, -bellyButR - hipButR - VAL(BELLYLENGTH)/2, 0); // position of middle belly
 	
-	  glPushMatrix(); // L2 the core torso transformation matrix
-	  // start to draw T1 torso -- chest
-	  double chestButR = 0.5;
-	  double chestWidth = 3 * chestButR;
-	  glRotated(90.0, 0.0, 1.0, 0.0); // T1 torsor is horizontal
-	  glTranslated(0,0,-chestWidth/2);// middle of chest in the center
-	  drawCappedCylinder(chestWidth, chestButR,chestButR);
-	  glPopMatrix(); // recover L2 the chest transformation matrix for current matrix transformation
-	  glPushMatrix(); // store L2 the chest transformation matrix onto matrix stack
-	  
-	  // start to draw T2 torsor -- shoulder
-	  double shoulderButR = 1.1*chestButR;
-	  double shoulderWidth = 4 * shoulderButR;
-	  glRotated(VAL(YSHOULDERROTATE), 0.0, 1.0, 0.0); // allow shoulder to rotate slightly from the chest
-	  glRotated(VAL(XSHOULDERROTATE), 1.0, 0.0, 0.0);
-	  glRotated(VAL(ZSHOULDERROTATE), 0.0, 0.0, 1.0);
-	  glTranslated(0, chestButR+shoulderButR+0.2, 0); // position of middle shoulder
-	  glPushMatrix(); // push L3 the middle shoulder transformation matrix onto matrix stack
+		glPushMatrix(); // push the middle hip matrix
+			glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
+			glTranslated(0, 0, -hipWidth / 2);
+			drawCappedCylinder(hipWidth, hipButR, hipButR);
+		glPopMatrix(); // recover the middle hip matrix
+		
+		glPushMatrix();// store middle hip matrix onto matrix stack
+			// start to draw left upper leg
+			double upperLeg = 1.25 * shoulderWidth;
+			double upperLegR = hipButR*0.75;
+			glTranslated(-hipWidth / 2, 0, 0);
+			glRotated(VAL(XLEFTLEGROTATE), 1.0, 0.0, 0.0);
+			glRotated(VAL(ZLEFTLEGROTATE), 0.0, 0.0, 1.0);
+			glRotated(VAL(YLEFTLEGROTATE), 0.0, 1.0, 0.0);
+			//glTranslated(0, 0, -shoulderButR * 0.5);
+			drawCappedCylinder(upperLeg, upperLegR, upperLegR);
 
-	  glRotated(90.0, 0.0, 1.0, 0.0); // shoulder torsor is horizontal
-	  glTranslated(0, 0, -shoulderWidth/2);
-	  drawCappedCylinder(shoulderWidth, shoulderButR, shoulderButR);
-	  glPopMatrix(); // recover L3 the middle shoulder transformation matrix for current matrix transformation
-	  glPushMatrix(); // store L3 the shoulder transformation matrix onto matrix stack
+			// start to draw left lower leg
+			glTranslated(0, 0, upperLeg + upperLegR * 1.5);
+			double lowerLeg = 1.1* upperLeg;
+			double lowerLegR = 0.8 * upperLegR;
+			glRotated(VAL(XLEFTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+			//glRotated(VAL(ZLEFTLOWERLEGROTATE), 0.0, 0.0, 1.0);
+			//glRotated(VAL(YLEFTLOWERLEGROTATE), 0.0, 1.0, 0.0);
+			drawCappedCylinder(lowerLeg, lowerLegR, lowerLegR);
+			glTranslated(0, 0, lowerLeg + lowerLegR * 2);
+			// TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
+			drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
+		glPopMatrix();  // recover the middle hip transformation matrix no need to push anything anymore 
 
-	  // start to draw H -- head
-	  double headR = chestButR * 1.5;
-	  double neckLength = chestWidth;
-	  glRotated(VAL(XHEADROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  glRotated(VAL(YHEADROTATE), 0.0, 1.0, 0.0); // look left look right rotation 
-	  glRotated(VAL(ZHEADROTATE), 0.0, 0.0, 1.0); // left right lean rotation
+		// start to draw right upper leg
+		glTranslated(hipWidth / 2, 0, 0);
+		glRotated(VAL(XRIGHTLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+		glRotated(VAL(ZRIGHTLEGROTATE), 0.0, 0.0, 1.0);
+		glRotated(VAL(YRIGHTLEGROTATE), 0.0, 1.0, 0.0);
+		//glTranslated(0, 0, -shoulderButR * 0.5);
+		drawCappedCylinder(upperLeg, upperLegR, upperLegR);
 
-	  glTranslated(0, neckLength, 0); // this translation is the neck
-	  drawSphere(headR);
-	  
-	  glPopMatrix(); // recover the middle shoulder transformation matrix onto current matrix transformation
-	  glPushMatrix(); // store the middle shoulder transformation matrix onto matrix stack
-
-	  // start to draw left upper arm
-	  double upperArm = 5* chestButR;
-	  double upperArmR = 0.5 * chestButR;
-	  glTranslated(-shoulderWidth / 2 - shoulderWidth / 5 - shoulderButR, 0, 0);
-	  glRotated(VAL(XLEFTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  glRotated(VAL(ZLEFTARMROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YLEFTARMROTATE), 0.0, 1.0, 0.0); 
-	  glTranslated(0, 0, -shoulderButR*0.5);
-	  drawCappedCylinder(upperArm, upperArmR, upperArmR);
-
-	  // start to draw left lower arm
-	  glTranslated(0, 0, upperArm+upperArmR*1.5);
-	  double lowerArm = upperArm;
-	  double lowerArmR = 0.8 * upperArmR;
-	  glRotated(VAL(XLEFTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  //glRotated(VAL(ZLEFTLOWERARMROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YLEFTLOWERARMROTATE), 0.0, 1.0, 0.0);
-	  drawCappedCylinder(lowerArm, lowerArmR, lowerArmR);
-	  glTranslated(0, 0, lowerArm + lowerArmR * 2);
-	  drawSphere(lowerArmR*2); // This is supposed to be a hand, feel free to change this.
-
-	  glPopMatrix();  // recover the middle shoulder transformation matrix
-	  glPushMatrix(); // push the middle shoulder transformation matrix onto matrx stack
-
-	  // start to draw right upper arm
-	  glTranslated(shoulderWidth / 2 + shoulderWidth / 5 + shoulderButR, 0, 0);
-	  glRotated(VAL(XRIGHTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  glRotated(VAL(ZRIGHTARMROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YRIGHTARMROTATE), 0.0, 1.0, 0.0);
-	  glTranslated(0, 0, -shoulderButR * 0.5);
-	  drawCappedCylinder(upperArm, upperArmR, upperArmR);
-
-	  // start to draw right lower arm
-	  glTranslated(0, 0, upperArm + upperArmR * 1.5);
-	  glRotated(VAL(XRIGHTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  //glRotated(VAL(ZRIGHTLOWERARMROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YRIGHTLOWERARMROTATE), 0.0, 1.0, 0.0);
-	  drawCappedCylinder(lowerArm, lowerArmR, lowerArmR);
-	  glTranslated(0, 0, lowerArm + lowerArmR * 2);
-	  drawSphere(lowerArmR * 2); // This is supposed to be a hand, feel free to change this.
-
-	  glPopMatrix(); // recover the middle shoulder transformation onto current matrix transformation
-	  glPopMatrix(); // recover the chest transformation onto current matrix transformation
-	  
-	  // start to draw belly, no push pop required
-	  double bellyButR = chestButR;
-	  double bellyWidth = chestWidth;
-	  glRotated(VAL(YBELLYROTATE), 0.0, 1.0, 0.0); // allow belly to rotate slightly from the chest
-	  glRotated(VAL(XBELLYROTATE), 1.0, 0.0, 0.0);
-	  glRotated(VAL(ZBELLYROTATE), 0.0, 0.0, 1.0);
-	  glTranslated(0, -bellyButR - chestButR - VAL(BELLYLENGTH)/2, 0); // position of middle belly
-	  glPushMatrix(); // push the middle belly matrix to draw hip
-	  glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
-	  glTranslated(0, 0, -bellyWidth / 2);
-	  drawCappedCylinder(bellyWidth, bellyButR, bellyButR);
-	  glPopMatrix(); // recover middle belly
-
-	  // continue to draw Hip
-	  double hipButR = 1.2*chestButR;
-	  double hipWidth = 3 * hipButR;
-	  glRotated(VAL(YHIPROTATE), 0.0, 1.0, 0.0); // allow hip to rotate slightly from the chest
-	  glRotated(VAL(XHIPROTATE), 1.0, 0.0, 0.0);
-	  glRotated(VAL(ZHIPROTATE), 0.0, 0.0, 1.0);
-	  glTranslated(0, -bellyButR - hipButR - VAL(BELLYLENGTH)/2, 0); // position of middle belly
-	  glPushMatrix(); // push the middle hip matrix
-	  glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
-	  glTranslated(0, 0, -hipWidth / 2);
-	  drawCappedCylinder(hipWidth, hipButR, hipButR);
-	  glPopMatrix(); // recover the middle hip matrix
-	  glPushMatrix();// store middle hip matrix onto matrix stack
-
-	  // start to draw left upper leg
-	  double upperLeg = 1.25 * shoulderWidth;
-	  double upperLegR = hipButR*0.75;
-	  glTranslated(-hipWidth / 2, 0, 0);
-	  glRotated(VAL(XLEFTLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  glRotated(VAL(ZLEFTLEGROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YLEFTLEGROTATE), 0.0, 1.0, 0.0);
-	  //glTranslated(0, 0, -shoulderButR * 0.5);
-	  drawCappedCylinder(upperLeg, upperLegR, upperLegR);
-
-	  // start to draw left lower leg
-	  glTranslated(0, 0, upperLeg + upperLegR * 1.5);
-	  double lowerLeg = 1.1* upperLeg;
-	  double lowerLegR = 0.8 * upperLegR;
-	  glRotated(VAL(XLEFTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  //glRotated(VAL(ZLEFTLOWERLEGROTATE), 0.0, 0.0, 1.0);
-	  //glRotated(VAL(YLEFTLOWERLEGROTATE), 0.0, 1.0, 0.0);
-	  drawCappedCylinder(lowerLeg, lowerLegR, lowerLegR);
-	  glTranslated(0, 0, lowerLeg + lowerLegR * 2);
-	  // TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
-	  drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
-
-	  glPopMatrix();  // recover the middle hip transformation matrix no need to push anything anymore 
-
-	  // start to draw right upper leg
-	  glTranslated(hipWidth / 2, 0, 0);
-	  glRotated(VAL(XRIGHTLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  glRotated(VAL(ZRIGHTLEGROTATE), 0.0, 0.0, 1.0);
-	  glRotated(VAL(YRIGHTLEGROTATE), 0.0, 1.0, 0.0);
-	  //glTranslated(0, 0, -shoulderButR * 0.5);
-	  drawCappedCylinder(upperLeg, upperLegR, upperLegR);
-
-	  // start to draw left lower leg
-	  glTranslated(0, 0, upperLeg + upperLegR * 1.5);
-	  glRotated(VAL(XRIGHTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	  //glRotated(VAL(ZRIGHTLOWERLEGROTATE), 0.0, 0.0, 1.0);
-	  //glRotated(VAL(YRIGHTLOWERLEGROTATE), 0.0, 1.0, 0.0);
-	  drawCappedCylinder(lowerLeg, lowerLegR, lowerLegR);
-	  glTranslated(0, 0, lowerLeg + lowerLegR * 2);
-	  // TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
-	  drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
-
-	  glPopMatrix();  // recover the middle shoulder transformation matrix
-
+		// start to draw left lower leg
+		glTranslated(0, 0, upperLeg + upperLegR * 1.5);
+		glRotated(VAL(XRIGHTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+		//glRotated(VAL(ZRIGHTLOWERLEGROTATE), 0.0, 0.0, 1.0);
+		//glRotated(VAL(YRIGHTLOWERLEGROTATE), 0.0, 1.0, 0.0);
+		drawCappedCylinder(lowerLeg, lowerLegR, lowerLegR);
+		glTranslated(0, 0, lowerLeg + lowerLegR * 2);
+		// TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
+		drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
 	glPopMatrix(); // recover the floor transformation matrix
+
 }
 
 int main()
@@ -228,11 +237,11 @@ int main()
 	controls[XCOREPOS] = ModelerControl("X Position", -5, 5, 0.1f, 0);
 	controls[YCOREPOS] = ModelerControl("Y Position", 0.0, 20.0, 1.0f, 0);
 	controls[ZCOREPOS] = ModelerControl("Z Position", -5, 5, 0.1f, 0);
-	controls[SCALE] = ModelerControl("SCALE of Person", 0.1, 1.5, 0.1f, 0.5);
+	controls[SCALE] = ModelerControl("SCALE of Person", 0.1, 1.5, 0.1, 0.5);
 	controls[XCOREROTATE] = ModelerControl("Rotate Person around X Axis", -180, 180, 1, 0);
 	controls[YCOREROTATE] = ModelerControl("Rotate Person around Y Axis", -180, 180, 1, 0);
 	controls[ZCOREROTATE] = ModelerControl("Rotate Person around Z Axis", -180, 180, 1, 0);
-	controls[XSHOULDERROTATE] = ModelerControl("Rotate Shoulder around X Axis", -5, 5, 1, 0);
+	controls[XSHOULDERROTATE] = ModelerControl("Rotate Shoulder around X Axis", -25, 25, 1, 0);
 	controls[YSHOULDERROTATE] = ModelerControl("Rotate Shoulder around Y Axis", -10, 10, 1, 0);
 	controls[ZSHOULDERROTATE] = ModelerControl("Rotate Shoulder around Z Axis", -10, 10, 1, 0);
 	controls[XHEADROTATE] = ModelerControl("Rotate Head around X Axis", -30, 30, 1, 0);
@@ -253,7 +262,7 @@ int main()
 	//controls[ZRIGHTLOWERARMROTATE] = ModelerControl("Rotate right lower arm around Z Axis", -90, 90, 1, 0);
 
 	controls[BELLYLENGTH] = ModelerControl("Belly Length", 0.7, 0.4, 0.1f, 0.7);
-	controls[XBELLYROTATE] = ModelerControl("Rotate BELLY around X Axis", -45, 10, 1, 0);
+	controls[XBELLYROTATE] = ModelerControl("Rotate BELLY around X Axis", -70, 70, 1, 0);
 	controls[YBELLYROTATE] = ModelerControl("Rotate BELLY around Y Axis", -5, 5, 1, 0);
 	controls[ZBELLYROTATE] = ModelerControl("Rotate BELLY around Z Axis", -5, 5, 1, 0);
 	controls[XHIPROTATE] = ModelerControl("Rotate HIP around X Axis", -45, 10, 1, 0);
