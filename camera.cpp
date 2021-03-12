@@ -211,5 +211,43 @@ void Camera::lookAt(GLdouble eyex,
 	Vec3f up{ (float)upx,(float)upy,(float)upz };
 	lookAt(eye, at, up);
 }
+void Camera::frameAll(float scale)
+{
+	int choice = (int)(scale * 10);
+	switch (choice)
+	{
+	case 1:
+		mElevation = 6.13874006;
+		mAzimuth = 6.37492418;
+		mDolly = -4.08000278;
+		mPosition = Vec3f(-0.306897670, -0.795739949, -4.00097942);
+		mLookAt = Vec3f(0.0629799366, -0.208450198, 0.0195560250);
+		break;
+	case 4:
+		mElevation = 6.23874044;
+		mAzimuth = 12.6749353;
+		mDolly = -15.1199980;
+		mPosition = Vec3f(-1.51373708, -1.21181870, -15.0033112);
+		mLookAt = Vec3f(0.122920901, -0.540033579, 0.0128257861);
+		break;
+	case 8:
+		mElevation = 6.23874044;
+		mAzimuth = 12.6749353;
+		mDolly = -30.8799858;
+		mPosition = Vec3f(-3.21692634, -2.48147535, -30.6298656);
+		mLookAt = Vec3f(0.125664935, -1.10947037, 0.0380019210);
+		break;
+	case 12:
+		mElevation = 6.23874044;
+		mAzimuth = 12.6749353;
+		mDolly = -46.4000626;
+		mPosition = Vec3f(-4.47719669, -3.62059188, -46.0689621);
+		mLookAt = Vec3f(0.545358658, -1.55902624, 0.0123701598);
+		break;
+	default:
+		break;
+	}
+	mDirtyTransform = true;
+}
 
 #pragma warning(pop)

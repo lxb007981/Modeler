@@ -41,7 +41,7 @@ void MujocoPerson::draw()
 	setDiffuseColor(COLOR_RED);
 	glPushMatrix();
 		glTranslated(-5, -5, -5);
-		drawBox(10, 0.01f, 10);
+		//drawBox(10, 0.01f, 10);
 	glPopMatrix();
 
 	// draw the mujoco humanoid
@@ -237,7 +237,7 @@ int main()
 	controls[XCOREPOS] = ModelerControl("X Position", -5, 5, 0.1f, 0);
 	controls[YCOREPOS] = ModelerControl("Y Position", 0.0, 20.0, 1.0f, 0);
 	controls[ZCOREPOS] = ModelerControl("Z Position", -5, 5, 0.1f, 0);
-	controls[SCALE] = ModelerControl("SCALE of Person", 0.1, 1.5, 0.1, 0.5);
+	controls[SCALE] = ModelerControl("SCALE of Person", 0.1, 1.3, 0.4, 0.1);
 	controls[XCOREROTATE] = ModelerControl("Rotate Person around X Axis", -180, 180, 1, 0);
 	controls[YCOREROTATE] = ModelerControl("Rotate Person around Y Axis", -180, 180, 1, 0);
 	controls[ZCOREROTATE] = ModelerControl("Rotate Person around Z Axis", -180, 180, 1, 0);

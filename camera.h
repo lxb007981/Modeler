@@ -64,7 +64,7 @@ public:
     { mTwist = twist; mDirtyTransform = true; }
     inline float getTwist() const
     { return mTwist; }
-    
+    void frameAll(float scale);
     inline void setLookAt( const Vec3f &lookAt )
     { mLookAt = lookAt; mDirtyTransform = true;}
     inline Vec3f getLookAt() const

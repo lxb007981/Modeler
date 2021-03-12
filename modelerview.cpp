@@ -34,13 +34,13 @@ int ModelerView::handle(int event)
 		{
 			switch(eventButton)
 			{
-			case kMouseRotationButton:
+			case kMouseRotationButton:	//left mouse
 				m_camera->clickMouse(kActionRotate, eventCoordX, eventCoordY );
 				break;
-			case kMouseTranslationButton:
+			case kMouseTranslationButton:	//middle mouse
 				m_camera->clickMouse(kActionTranslate, eventCoordX, eventCoordY );
 				break;
-			case kMouseZoomButton:
+			case kMouseZoomButton:	//right mouse
 				m_camera->clickMouse(kActionZoom, eventCoordX, eventCoordY );
 				break;
 			}
