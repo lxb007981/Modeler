@@ -92,6 +92,13 @@ void MujocoPerson::draw()
 				glRotated(VAL(ZHEADROTATE), 0.0, 0.0, 1.0); // left right lean rotation
 				glTranslated(0, neckLength, 0); // this translation is the neck
 				drawSphere(headR);
+				glPushMatrix();
+					setDiffuseColor(COLOR_GREEN);
+					glRotated(-90, 1, 0, 0);
+					glTranslated(0, 0, headR);
+					Lsystem(VAL(LSYSTEMDEPTH), VAL(LSYSTEMINITIALRADIUS), VAL(LSYSTEMINITIALLENGTH), VAL(LSYSTEMSPEADANGLE));
+					setDiffuseColor(COLOR_BROWN);
+				glPopMatrix();
 			glPopMatrix(); // recover the middle shoulder transformation matrix onto current matrix transformation
 		
 			glPushMatrix(); // store the middle shoulder transformation matrix onto matrix stack
@@ -222,6 +229,25 @@ void MujocoPerson::draw()
 
 }
 
+void MujocoPerson::Lsystem(int depth, float initRadius, float initLen, int spreadAngle)
+{
+	if (depth == 0) {
+		return;
+	}
+	glPushMatrix();
+		drawCylinder(initLen, initRadius, initRadius);
+		glTranslated(0,0,initLen);
+		glPushMatrix();
+			glRotated(-spreadAngle, 0, 1, 0);
+			Lsystem(depth-1,initRadius, initLen, spreadAngle);
+		glPopMatrix();
+		glPushMatrix();
+			glRotated(spreadAngle, 0, 1, 0);
+			Lsystem(depth-1,initRadius, initLen, spreadAngle);
+		glPopMatrix();
+	glPopMatrix();
+}
+
 int main()
 {
 	// Initialize the controls
@@ -282,7 +308,11 @@ int main()
 	controls[XRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around X Axis", 0, 160, 1, 0);
 	//controls[YRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around Y Axis", 0, 160, 1, 0);
 	//controls[ZRIGHTLOWERLEGROTATE] = ModelerControl("Rotate right lower leg around Z Axis", -60, 60, 1, 0);
-
+	controls[LSYSTEMDEPTH] = ModelerControl("L-system depth", 1, 6, 1, 1);
+	controls[LSYSTEMINITIALRADIUS] = ModelerControl("L-system initial radius of cube", 0.1, 1.2, 0.1, 0.1);
+	controls[LSYSTEMINITIALLENGTH] = ModelerControl("L-system initial length of cube", 0.5, 1, 0.1, 1);
+	controls[LSYSTEMSPEADANGLE] = ModelerControl("L-system spread angle", 1, 89, 1, 45);
+	//controls[LSYSTEMNUMSPREAD] = ModelerControl("L-system number of spreads", 2, 6, 1, 3);
 	ModelerApplication::Instance()->Init(&createSampleModel, controls, NUMCONTROLS);
 	return ModelerApplication::Instance()->Run();
 }

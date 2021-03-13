@@ -11,4 +11,5 @@ public:
 	virtual void draw();
 	int currentFrame;
 	const double PI = 3.1415926535897932384626433832795;
+	void Lsystem(int depth, float initRadius, float initLen, int spreadAngle);
 };

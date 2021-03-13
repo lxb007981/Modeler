@@ -91,16 +91,16 @@ void Camera::calculateViewingTransformParameters()
 	// grouped for (mat4 * vec3) ops instead of (mat4 * mat4) ops
 	mPosition = originXform * (azimXform * (elevXform * (dollyXform * mPosition)));
 	float twist = getTwist();
-	float xVecInEyeCoord = cos(twist), yVecInEyeCoord = sin(twist);
-	float norm = sqrt(xVecInEyeCoord * xVecInEyeCoord + yVecInEyeCoord * yVecInEyeCoord);
-	xVecInEyeCoord = xVecInEyeCoord / norm; yVecInEyeCoord = yVecInEyeCoord / norm;
+	float yComponent = cos(twist), xComponent = sin(twist);
+	float norm = sqrt(yComponent * yComponent + xComponent * xComponent);
+	yComponent = yComponent / norm; xComponent = xComponent / norm;
 
 	if ( fmod((double)mElevation, 2.0*M_PI) < 3*M_PI/2 && fmod((double)mElevation, 2.0*M_PI) > M_PI/2 )
 		//mUpVector= Vec3f(0,-1,0);
-		mUpVector = Vec3f(yVecInEyeCoord, -xVecInEyeCoord, 0);
+		mUpVector = Vec3f(xComponent, -yComponent, 0);
 	else
 		//mUpVector= Vec3f(0,1,0);
-		mUpVector = Vec3f(yVecInEyeCoord, xVecInEyeCoord, 0);
+		mUpVector = Vec3f(xComponent, yComponent, 0);
 
 	mDirtyTransform = false;
 }
