@@ -9,7 +9,7 @@
 #include <cstdio>
 
 #include "modelerglobals.h"
-
+#include "marchingCube.h"
 // Draw a cylinder with two circles capping the two wnds of cylinder 
 void drawCappedCylinder(double h, double r1, double r2);
 

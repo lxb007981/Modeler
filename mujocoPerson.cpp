@@ -36,6 +36,31 @@ void MujocoPerson::draw()
 	// put the light source
 	positionLightSource(VAL(XLIGHT), VAL(YLIGHT), VAL(ZLIGHT), VAL(LIGHTINTENSITY));
 
+
+
+	glPushMatrix();
+	/*
+		setDiffuseColor(COLOR_BROWN);
+		Vec3d vertex1{ 0,0,0 };
+		Vec3d vertex2{ 0,2.5,0 };
+		marchingCube instance;
+		instance.drawTwoMetaBalls(vertex1, 1, vertex2, 1);
+		glTranslated(4, 0, 0);
+		drawSphere(1);
+		glTranslated(0, 2.5, 0);
+		drawSphere(1);
+	*/
+		setDiffuseColor(COLOR_BROWN);
+		Vec3d vertex1{ 0,0,0 };
+		Vec3d vertex2{ 1.5,2.598076211353316,0 };
+		Vec3d vertex3{ 3,0,0 };
+		marchingCube instance;
+		instance.drawThreeMetaBalls(vertex1, 1, vertex2, 1, vertex3, 1);
+
+	glPopMatrix();
+	return;
+
+
 	// draw the floor
 	setAmbientColor(.1f, .1f, .1f);
 	setDiffuseColor(COLOR_RED);
