@@ -79,9 +79,10 @@ void getIKDestinationPosition(Vector3d chestPosition, VectorXd & destination) {
 	double legLength = VAL(SCALE) * (2 * 1.625 * 4 * 1.1 * 0.5);
 	
 	int counter;
-	for (int i = XLEFTFISTPOS_INVERSE_KINEMATICS; i <= ZRIGHTFOOTPOS_INVERSE_KINEMATICS; i++) {
-		counter = i - XLEFTFISTPOS_INVERSE_KINEMATICS;
-		if (i <= ZRIGHTFISTPOS_INVERSE_KINEMATICS) {
+	for (int i = XLEFTELBOWPOS_INVERSE_KINEMATICS; i <= ZRIGHTFOOTPOS_INVERSE_KINEMATICS; i++) {
+		counter = i - XLEFTELBOWPOS_INVERSE_KINEMATICS;
+		float val = VAL(i);
+		if (i <= ZRIGHTELBOWPOS_INVERSE_KINEMATICS) {
 			destination(counter) = VAL(i)*armLength + chestPosition(counter % 3);
 		}
 		else {
@@ -112,13 +113,12 @@ void calculateJacobian(MatrixXd & jacob, VectorXd source, VectorXd jointAngle, M
 		delta = jointAngleConstraints(2, i);// (jointAngleConstraints(1, i) - jointAngleConstraints(0, i)) / 1000;
 		//deltaJointAngle(i) = delta + jointAngle(i);
 		ModelerApplication::Instance()->SetControlValue(XSHOULDERROTATE + i, delta+jointAngle(i));
-		person -> simulateEffectorPosFromSource(delta_source);
+		person -> simulateWorldEffectorPosFromSource(delta_source);
 		for (int j = 0; j < jacob.rows(); j++) {
-			//cout << "delta source " << delta_source(j) << " source " << source(j) << " delta value " << delta;
-			double dels = delta_source(j);
-			double sour = source(j);
-			double del = delta;
-			double gradient = (delta_source(j) - source(j)) / delta;
+			//double dels = delta_source(j);
+			//double sour = source(j);
+			//double del = delta;
+			//double gradient = (delta_source(j) - source(j)) / delta;
 			jacob(j, i) = (delta_source(j)-source(j)) / delta;
 		}
 		ModelerApplication::Instance()->SetControlValue(XSHOULDERROTATE + i, jointAngle(i));
@@ -185,5 +185,46 @@ void gltoEigen(GLfloat* matrix, MatrixXd& eigenMatrix) {
 			eigenMatrix(j, i) = matrix[i * row + j];
 		}
 	}
-
 }
+
+MatrixXd eigenScaled(double xscale, double yscale, double zscale) {
+	MatrixXd trans(4,4);
+	trans << xscale, 0, 0, 0,
+		0, yscale, 0, 0,
+		0, 0, zscale, 0,
+		0, 0, 0, 1;
+	return trans;
+};
+MatrixXd eigenTranslated(double xtrans, double ytrans, double ztrans) {
+	MatrixXd trans(4, 4);
+	trans << 1, 0, 0, xtrans,
+		0, 1, 0, ytrans,
+		0, 0, 1, ztrans,
+		0, 0, 0, 1;
+	return trans;
+};
+/* According to OpenGL, rx/ry/rz=1.0 indicates rotating around that axis. */
+MatrixXd eigenRotated(double degree, double rx, double ry, double rz) {
+	MatrixXd trans(4, 4);
+	double rad = degree / 180 * M_PI;
+	double cosval = cos(rad);
+	double sinval = sin(rad);
+	if (rx > 1 - ZEROTHRESHOLD) {
+		trans << 1, 0, 0, 0,
+			0, cosval, -sinval, 0,
+			0, sinval, cosval, 0,
+			0, 0, 0, 1;
+	}
+	else if (ry > 1 - ZEROTHRESHOLD) {
+		trans << cosval, 0, sinval, 0,
+			0, 1, 0, 0,
+			-sinval, 0, cosval, 0,
+			0, 0, 0, 1;
+	}else {
+		trans << cosval, -sinval, 0, 0,
+			sinval, cosval, 0, 0,
+			0, 0, 1, 0,
+			0, 0, 0, 1;
+	}
+	return trans;
+};

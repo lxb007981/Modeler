@@ -106,19 +106,6 @@ void MujocoPerson::draw()
 			glTranslated(0,0,-chestWidth/2);// middle of chest in the center
 			drawCappedCylinder(chestWidth, chestButR,chestButR);
 		glPopMatrix(); // recover L2 the chest transformation matrix for current matrix transformation
-		
-		// record chest position
-		Vector4d eigenXYZBasicVector(0,0,0,1); // original position
-
-		GLfloat matrixf[16];
-		glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-		MatrixXd matrixfEigen(4, 4);
-		Vector4d homographyPosition;
-		gltoEigen(matrixf, matrixfEigen);
-		homographyPosition = matrixfEigen * eigenXYZBasicVector;
-		chestPosition(0) = homographyPosition(0) / homographyPosition(3);
-		chestPosition(1) = homographyPosition(1) / homographyPosition(3);
-		chestPosition(2) = homographyPosition(2) / homographyPosition(3);
 
 		glPushMatrix(); // store L2 the chest transformation matrix onto matrix stack
 			// start to draw T2 torsor -- shoulder
@@ -183,15 +170,6 @@ void MujocoPerson::draw()
 				glTranslated(0, 0, lowerArm + lowerArmR * 2);
 				drawSphere(lowerArmR*2); // This is supposed to be a hand, feel free to change this.
 
-				// get the left hand position
-
-				glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-				gltoEigen(matrixf, matrixfEigen);
-				homographyPosition = matrixfEigen * eigenXYZBasicVector;
-				sourcePosition[0] = homographyPosition(0)/homographyPosition(3);
-				sourcePosition[1] = homographyPosition(1) / homographyPosition(3);
-				sourcePosition[2] = homographyPosition(2) / homographyPosition(3);
-
 			glPopMatrix();  // recover the middle shoulder transformation matrix
 		
 			glPushMatrix(); // push the middle shoulder transformation matrix onto matrx stack
@@ -215,13 +193,6 @@ void MujocoPerson::draw()
 				drawCappedCylinder(lowerArm, lowerArmR, lowerArmR);
 				glTranslated(0, 0, lowerArm + lowerArmR * 2);
 				drawSphere(lowerArmR * 2); // This is supposed to be a hand, feel free to change this.
-
-				glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-				gltoEigen(matrixf, matrixfEigen);
-				homographyPosition = matrixfEigen * eigenXYZBasicVector;
-				sourcePosition[3] = homographyPosition(0) / homographyPosition(3);
-				sourcePosition[4] = homographyPosition(1) / homographyPosition(3);
-				sourcePosition[5] = homographyPosition(2) / homographyPosition(3);
 
 			glPopMatrix(); // recover the middle shoulder transformation onto current matrix transformation
 		glPopMatrix(); // recover the chest transformation onto current matrix transformation
@@ -281,13 +252,6 @@ void MujocoPerson::draw()
 			// TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
 			drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
 
-			glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-			gltoEigen(matrixf, matrixfEigen);
-			homographyPosition = matrixfEigen * eigenXYZBasicVector;
-			sourcePosition[6] = homographyPosition(0) / homographyPosition(3);
-			sourcePosition[7] = homographyPosition(1) / homographyPosition(3);
-			sourcePosition[8] = homographyPosition(2) / homographyPosition(3);
-
 		glPopMatrix();  // recover the middle hip transformation matrix no need to push anything anymore 
 
 		// start to draw right upper leg
@@ -308,189 +272,193 @@ void MujocoPerson::draw()
 		// TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
 		drawSphere(lowerLegR * 1.5); // This is supposed to be a feet.
 
-		glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-		gltoEigen(matrixf, matrixfEigen);
-		homographyPosition = matrixfEigen * eigenXYZBasicVector;
-		sourcePosition[9] = homographyPosition(0) / homographyPosition(3);
-		sourcePosition[10] = homographyPosition(1) / homographyPosition(3);
-		sourcePosition[11] = homographyPosition(2) / homographyPosition(3);
 
 	glPopMatrix(); // recover the floor transformation matrix
 
+	simulateWorldEffectorPosFromSource(sourcePosition);
 }
 
-void MujocoPerson::simulateEffectorPosFromSource(VectorXd & destinationVector) {
+void MujocoPerson::simulateWorldEffectorPosFromSource(VectorXd& destinationVector) {
+	MatrixXd id(4, 4);
+	id << 1, 0, 0, 0,
+		0, 1, 0, 0,
+		0, 0, 1, 0,
+		0, 0, 0, 1;
 
-	// draw the mujoco humanoid
-	glPushMatrix(); // The floor transformation matrix
-	glScaled(VAL(SCALE), VAL(SCALE), VAL(SCALE)); // size of the figure, enlarge
-	glTranslated(VAL(XCOREPOS), VAL(YCOREPOS), VAL(ZCOREPOS)); // Core torso position
-	glRotated(VAL(XCOREROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(YCOREROTATE), 0.0, 1.0, 0.0);
-	glRotated(VAL(ZCOREROTATE), 0.0, 0.0, 1.0);
-
-	glPushMatrix(); // L2 the core torso transformation matrix
+	// chest position, without drawing the chest
 	double chestButR = 0.5;
 	double chestWidth = 3 * chestButR;
-	glRotated(90.0, 0.0, 1.0, 0.0); // T1 torsor is horizontal
-	glTranslated(0, 0, -chestWidth / 2);// middle of chest in the center
-	glPopMatrix(); // recover L2 the chest transformation matrix for current matrix transformation
+	id = id * eigenScaled(VAL(SCALE), VAL(SCALE), VAL(SCALE));
+	id = id * eigenRotated(VAL(XCOREROTATE), 1.0, 0.0, 0.0);
+	id = id * eigenRotated(VAL(YCOREROTATE), 0.0, 1.0, 0.0);
+	id = id * eigenRotated(VAL(ZCOREROTATE), 0.0, 0.0, 1.0);
+	matrixStack.push(id);
 
 	// record chest position
 	Vector4d eigenXYZBasicVector(0, 0, 0, 1); // original position
-
-	GLfloat matrixf[16];
-	MatrixXd matrixfEigen(4, 4);
 	Vector4d homographyPosition;
-	
-	glPushMatrix(); // store L2 the chest transformation matrix onto matrix stack
-		// start to draw T2 torsor -- shoulder
+	homographyPosition = id * eigenXYZBasicVector;
+	chestPosition(0) = homographyPosition(0) / homographyPosition(3);
+	chestPosition(1) = homographyPosition(1) / homographyPosition(3);
+	chestPosition(2) = homographyPosition(2) / homographyPosition(3);
+
+	// start to draw T2 torsor -- shoulder
 	double shoulderButR = 1.1 * chestButR;
 	double shoulderWidth = 4 * shoulderButR;
-	glRotated(VAL(YSHOULDERROTATE), 0.0, 1.0, 0.0); // allow shoulder to rotate slightly from the chest
-	glRotated(VAL(XSHOULDERROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(ZSHOULDERROTATE), 0.0, 0.0, 1.0);
-	glTranslated(0, chestButR + shoulderButR + 0.2, 0); // position of middle shoulder
+	id = id* eigenRotated(VAL(YSHOULDERROTATE), 0.0, 1.0, 0.0); // allow shoulder to rotate slightly from the chest
+	id = id * eigenRotated(VAL(XSHOULDERROTATE), 1.0, 0.0, 0.0);
+	id = id * eigenRotated(VAL(ZSHOULDERROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenTranslated(0, chestButR + shoulderButR + 0.2, 0); // position of middle shoulder
 
-	glPushMatrix(); // push L3 the middle shoulder transformation matrix onto matrix stack
-	glRotated(90.0, 0.0, 1.0, 0.0); // shoulder torsor is horizontal
-	glTranslated(0, 0, -shoulderWidth / 2);
-	glPopMatrix(); // recover L3 the middle shoulder transformation matrix for current matrix transformation
-
-	glPushMatrix(); // store L3 the shoulder transformation matrix onto matrix stack
+	matrixStack.push(id); // push L3 the middle shoulder transformation matrix onto matrix stack
 	
 	// start to draw left upper arm
 	double upperArm = 5 * chestButR;
 	double upperArmR = 0.5 * chestButR;
-	glTranslated(-shoulderWidth / 2 - shoulderWidth / 5 - shoulderButR, 0, 0);
-	glRotated(VAL(XLEFTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	glRotated(VAL(ZLEFTARMROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YLEFTARMROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, -shoulderButR * 0.5);
+	id = id* eigenTranslated(-shoulderWidth / 2 - shoulderWidth / 5 - shoulderButR, 0, 0);
+	id = id* eigenRotated(VAL(XLEFTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id* eigenRotated(VAL(ZLEFTARMROTATE), 0.0, 0.0, 1.0);
+	id = id* eigenRotated(VAL(YLEFTARMROTATE), 0.0, 1.0, 0.0);
+	id = id* eigenTranslated(0, 0, -shoulderButR * 0.5);
 
 	// start to draw left lower arm
-	glTranslated(0, 0, upperArm + upperArmR * 1.5);
+	id = id * eigenTranslated(0, 0, upperArm + upperArmR * 1.5);
+	// get the left elbow position
+	int effectorCount = 0;
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
+
 	double lowerArm = upperArm;
 	double lowerArmR = 0.8 * upperArmR;
-	glRotated(VAL(XLEFTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id* eigenRotated(VAL(XLEFTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
 	//glRotated(VAL(ZLEFTLOWERARMROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YLEFTLOWERARMROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, lowerArm + lowerArmR * 2);
+	id = id*eigenRotated(VAL(YLEFTLOWERARMROTATE), 0.0, 1.0, 0.0);
+	id = id*eigenTranslated(0, 0, lowerArm + lowerArmR * 2);
 
 	// get the left hand position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
 
-	glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-	gltoEigen(matrixf, matrixfEigen);
-	homographyPosition = matrixfEigen * eigenXYZBasicVector;
-	destinationVector[0] = homographyPosition(0) / homographyPosition(3);
-	destinationVector[1] = homographyPosition(1) / homographyPosition(3);
-	destinationVector[2] = homographyPosition(2) / homographyPosition(3);
+	// retrieves the shoulder position
+	id = matrixStack.top();
+	matrixStack.pop();
 
-	glPopMatrix();  // recover the middle shoulder transformation matrix
-
-	glPushMatrix(); // push the middle shoulder transformation matrix onto matrx stack
-		// start to draw right upper arm
-	glTranslated(shoulderWidth / 2 + shoulderWidth / 5 + shoulderButR, 0, 0);
-	glRotated(VAL(XRIGHTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	glRotated(VAL(ZRIGHTARMROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YRIGHTARMROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, -shoulderButR * 0.5);
+	// start to draw right arm
+	id = id * eigenTranslated(shoulderWidth / 2 + shoulderWidth / 5 + shoulderButR, 0, 0);
+	id = id * eigenRotated(VAL(XRIGHTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id * eigenRotated(VAL(ZRIGHTARMROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenRotated(VAL(YRIGHTARMROTATE), 0.0, 1.0, 0.0);
+	id = id * eigenTranslated(0, 0, -shoulderButR * 0.5);
 
 	// start to draw right lower arm
-	glTranslated(0, 0, upperArm + upperArmR * 1.5);
-	glRotated(VAL(XRIGHTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id * eigenTranslated(0, 0, upperArm + upperArmR * 1.5);
+	// get the right elbow position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
+
+	id = id * eigenRotated(VAL(XRIGHTLOWERARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
 	//glRotated(VAL(ZRIGHTLOWERARMROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YRIGHTLOWERARMROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, lowerArm + lowerArmR * 2);
+	id = id * eigenRotated(VAL(YRIGHTLOWERARMROTATE), 0.0, 1.0, 0.0);
+	id = id * eigenTranslated(0, 0, lowerArm + lowerArmR * 2);
 
-	glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-	gltoEigen(matrixf, matrixfEigen);
-	homographyPosition = matrixfEigen * eigenXYZBasicVector;
-	destinationVector[3] = homographyPosition(0) / homographyPosition(3);
-	destinationVector[4] = homographyPosition(1) / homographyPosition(3);
-	destinationVector[5] = homographyPosition(2) / homographyPosition(3);
+	// get the right hand position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
 
-	glPopMatrix(); // recover the middle shoulder transformation onto current matrix transformation
-	glPopMatrix(); // recover the chest transformation onto current matrix transformation
+	// retrieves the chest position
+	id = matrixStack.top();
+	matrixStack.pop();
 
-	// start to draw belly, no push pop required
+	// start to draw belly
 	double bellyButR = chestButR;
 	double bellyWidth = chestWidth;
-	
-	glRotated(VAL(YBELLYROTATE), 0.0, 1.0, 0.0); // allow belly to rotate slightly from the chest
-	glRotated(VAL(XBELLYROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(ZBELLYROTATE), 0.0, 0.0, 1.0);
-	glTranslated(0, -bellyButR - chestButR - VAL(BELLYLENGTH) / 2, 0); // position of middle belly
 
-	glPushMatrix(); // push the middle belly matrix to draw hip
-	glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
-	glTranslated(0, 0, -bellyWidth / 2);
-	glPopMatrix(); // recover middle belly
+	id = id * eigenRotated(VAL(YBELLYROTATE), 0.0, 1.0, 0.0); // allow belly to rotate slightly from the chest
+	id = id * eigenRotated(VAL(XBELLYROTATE), 1.0, 0.0, 0.0);
+	id = id * eigenRotated(VAL(ZBELLYROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenTranslated(0, -bellyButR - chestButR - VAL(BELLYLENGTH) / 2, 0); // position of middle belly
 
 	// continue to draw Hip
 	double hipButR = 1.2 * chestButR;
 	double hipWidth = 3 * hipButR;
-	glRotated(VAL(YHIPROTATE), 0.0, 1.0, 0.0); // allow hip to rotate slightly from the chest
-	glRotated(VAL(XHIPROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(ZHIPROTATE), 0.0, 0.0, 1.0);
-	glTranslated(0, -bellyButR - hipButR - VAL(BELLYLENGTH) / 2, 0); // position of middle belly
+	id = id * eigenRotated(VAL(YHIPROTATE), 0.0, 1.0, 0.0); // allow hip to rotate slightly from the chest
+	id = id * eigenRotated(VAL(XHIPROTATE), 1.0, 0.0, 0.0);
+	id = id * eigenRotated(VAL(ZHIPROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenTranslated(0, -bellyButR - hipButR - VAL(BELLYLENGTH) / 2, 0); // position of middle belly
 
-	glPushMatrix(); // push the middle hip matrix
-	glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
-	glTranslated(0, 0, -hipWidth / 2);
-	glPopMatrix(); // recover the middle hip matrix
-
-	glPushMatrix();// store middle hip matrix onto matrix stack
-		// start to draw left upper leg
+	matrixStack.push(id); // push the middle hip matrix
+	
+	// start to draw left upper leg
 	double upperLeg = 1.25 * shoulderWidth;
 	double upperLegR = hipButR * 0.75;
-	glTranslated(-hipWidth / 2, 0, 0);
-	glRotated(VAL(XLEFTLEGROTATE), 1.0, 0.0, 0.0);
-	glRotated(VAL(ZLEFTLEGROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YLEFTLEGROTATE), 0.0, 1.0, 0.0);
+	id = id * eigenTranslated(-hipWidth / 2, 0, 0);
+	id = id * eigenRotated(VAL(XLEFTLEGROTATE), 1.0, 0.0, 0.0);
+	id = id * eigenRotated(VAL(ZLEFTLEGROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenRotated(VAL(YLEFTLEGROTATE), 0.0, 1.0, 0.0);
 	//glTranslated(0, 0, -shoulderButR * 0.5);
 
 	// start to draw left lower leg
-	glTranslated(0, 0, upperLeg + upperLegR * 1.5);
+	id = id * eigenTranslated(0, 0, upperLeg + upperLegR * 1.5);
+	// get the left knee position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
+
 	double lowerLeg = 1.1 * upperLeg;
 	double lowerLegR = 0.8 * upperLegR;
-	glRotated(VAL(XLEFTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id * eigenRotated(VAL(XLEFTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
 	//glRotated(VAL(ZLEFTLOWERLEGROTATE), 0.0, 0.0, 1.0);
 	//glRotated(VAL(YLEFTLOWERLEGROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, lowerLeg + lowerLegR * 2);
+	id = id * eigenTranslated(0, 0, lowerLeg + lowerLegR * 2);
 
-	glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-	gltoEigen(matrixf, matrixfEigen);
-	homographyPosition = matrixfEigen * eigenXYZBasicVector;
-	destinationVector[6] = homographyPosition(0) / homographyPosition(3);
-	destinationVector[7] = homographyPosition(1) / homographyPosition(3);
-	destinationVector[8] = homographyPosition(2) / homographyPosition(3);
+	// get the left foot position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
 
-	glPopMatrix();  // recover the middle hip transformation matrix no need to push anything anymore 
+	// retrieves the hip position
+	id = matrixStack.top();
+	matrixStack.pop();
 
 	// start to draw right upper leg
-	glTranslated(hipWidth / 2, 0, 0);
-	glRotated(VAL(XRIGHTLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
-	glRotated(VAL(ZRIGHTLEGROTATE), 0.0, 0.0, 1.0);
-	glRotated(VAL(YRIGHTLEGROTATE), 0.0, 1.0, 0.0);
+	id = id * eigenTranslated(hipWidth / 2, 0, 0);
+	id = id * eigenRotated(VAL(XRIGHTLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	id = id * eigenRotated(VAL(ZRIGHTLEGROTATE), 0.0, 0.0, 1.0);
+	id = id * eigenRotated(VAL(YRIGHTLEGROTATE), 0.0, 1.0, 0.0);
 	//glTranslated(0, 0, -shoulderButR * 0.5);
 
-	// start to draw left lower leg
-	glTranslated(0, 0, upperLeg + upperLegR * 1.5);
-	glRotated(VAL(XRIGHTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
+	// start to draw right lower leg
+	id = id * eigenTranslated(0, 0, upperLeg + upperLegR * 1.5);
+	// get the right knee position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
+
+	id = id * eigenRotated(VAL(XRIGHTLOWERLEGROTATE), 1.0, 0.0, 0.0); // forward backward rotation
 	//glRotated(VAL(ZRIGHTLOWERLEGROTATE), 0.0, 0.0, 1.0);
 	//glRotated(VAL(YRIGHTLOWERLEGROTATE), 0.0, 1.0, 0.0);
-	glTranslated(0, 0, lowerLeg + lowerLegR * 2);
+	id = id * eigenTranslated(0, 0, lowerLeg + lowerLegR * 2);
 	// TODO // CHANGE THIS INTO A FOOT FOR BELL (COMPLEX SHAPE)
 
-	glGetFloatv(GL_MODELVIEW_MATRIX, matrixf);
-	gltoEigen(matrixf, matrixfEigen);
-	homographyPosition = matrixfEigen * eigenXYZBasicVector;
-	destinationVector[9] = homographyPosition(0) / homographyPosition(3);
-	destinationVector[10] = homographyPosition(1) / homographyPosition(3);
-	destinationVector[11] = homographyPosition(2) / homographyPosition(3);
+	// get the right foot position
+	homographyPosition = id * eigenXYZBasicVector;
+	destinationVector[effectorCount++] = homographyPosition(0) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(1) / homographyPosition(3);
+	destinationVector[effectorCount++] = homographyPosition(2) / homographyPosition(3);
 
-	glPopMatrix(); // recover the floor transformation matrix
+	// nothing left in stack. Just to make sure
+	matrixStack.empty();
 }
 
 void MujocoPerson::Lsystem(int depth, float initRadius, float initLen, int spreadAngle)
@@ -522,7 +490,7 @@ int main()
 	controls[XLIGHT] = ModelerControl("Light X Position", -10.0f, 10.0f, 0.3f, 0);
 	controls[YLIGHT] = ModelerControl("Light Y Position", 5.0f, 15.0f, 0.3f, 5.0f);
 	controls[ZLIGHT] = ModelerControl("Light Z Position", -10.0f, 10.0f, 0.3f, 0);
-	controls[LIGHTINTENSITY] = ModelerControl("Light Intensity", 0.0F, 1.0f, 0.1f, 0.5f);
+	controls[LIGHTINTENSITY] = ModelerControl("Light Intensity", 0.0F, 1.0f, 0.1f, 0.8f);
 
 	controls[XCOREPOS] = ModelerControl("X Position", -5, 5, 0.1f, 0);
 	controls[YCOREPOS] = ModelerControl("Y Position", 0.0, 20.0, 1.0f, 0);
@@ -555,7 +523,7 @@ int main()
 	//controls[ZRIGHTLOWERARMROTATE] = ModelerControl("Rotate right lower arm around Z Axis", -90, 90, 1, 0);
 
 	controls[BELLYLENGTH] = ModelerControl("Belly Length", 0.7, 0.4, 0.1f, 0.7);
-	controls[XBELLYROTATE] = ModelerControl("Rotate BELLY around X Axis", -70, 70, 1, 0);
+	controls[XBELLYROTATE] = ModelerControl("Rotate BELLY around X Axis", -15, 15, 1, 0);
 	controls[YBELLYROTATE] = ModelerControl("Rotate BELLY around Y Axis", -5, 5, 1, 0);
 	controls[ZBELLYROTATE] = ModelerControl("Rotate BELLY around Z Axis", -5, 5, 1, 0);
 	controls[XHIPROTATE] = ModelerControl("Rotate HIP around X Axis", -45, 10, 1, 0);
@@ -583,18 +551,33 @@ int main()
 	//controls[LSYSTEMNUMSPREAD] = ModelerControl("L-system number of spreads", 2, 6, 1, 3);
 
 	// C	HEST
-	controls[XLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Left hand X arm-length to chest", -1.5, 0.5, 0.1f, 0.0);
-	controls[YLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Left hand Y arm-length to chest", -1, 1, 0.1f, 0.0);
-	controls[ZLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Left hand Z arm-length to chest", -1, 1, 0.1f, 0.0);
-	controls[XRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Right hand X arm-length to chest", -0.5, 1.5, 0.1f, 0.0);
-	controls[YRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Right hand Y arm-length to chest", -1, 1, 0.1f, 0.0);
-	controls[ZRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Right hand Z arm-length to chest", -1, 1, 0.1f, 0.0);
-	controls[XLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Left foot X leg-length to chest", -1, 1, 0.1f, 0.0);
-	controls[YLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Left foot Y leg-length to chest", -1.5, 0.5, 0.1f, 0.0);
-	controls[ZLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Left foot Z leg-length to chest", -1, 1, 0.1f, 0.0);
-	controls[XRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Right foot X leg-length to chest", -1, 1, 0.1f, 0.0);
-	controls[YRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Right foot Y leg-length to chest", -1.5, 0.5, 0.1f, 0.0);
-	controls[ZRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Right foot Z leg-length to chest", -1, 1, 0.1f, 0.0);
+	controls[XLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left hand X arm-length to chest", -1.5, 0.5, 0.1f, -0.3);
+	controls[YLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left hand Y arm-length to chest", -1, 1, 0.1f, -1.0);
+	controls[ZLEFTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left hand Z arm-length to chest", -1, 1, 0.1f, 0.0);
+	controls[XRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right hand X arm-length to chest", -0.5, 1.5, 0.1f, 0.3);
+	controls[YRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right hand Y arm-length to chest", -1, 1, 0.1f, -1.0);
+	controls[ZRIGHTFISTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right hand Z arm-length to chest", -1, 1, 0.1f, 0.0);
+
+	controls[XLEFTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left elbow X arm-length to chest", -0.75, 0.25, 0.1f, -0.3);
+	controls[YLEFTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left elbow Y arm-length to chest", -0.5, 0.5, 0.1f, -0.5);
+	controls[ZLEFTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left elbow Z arm-length to chest", -0.5, 0.5, 0.1f, 0.0);
+	controls[XRIGHTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right elbow X arm-length to chest", -0.25, 0.25, 0.1f, 0.3);
+	controls[YRIGHTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right elbow Y arm-length to chest", -0.5, 0.5, 0.1f, -0.5);
+	controls[ZRIGHTELBOWPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right elbow Z arm-length to chest", -0.5, 0.5, 0.1f, 0.0);
+
+	controls[XLEFTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left knee X leg-length to chest", -0.75, 0.25, 0.1f, -0.1);
+	controls[YLEFTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left knee Y leg-length to chest", -0.5, 0.5, 0.1f, -0.5);
+	controls[ZLEFTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left knee Z leg-length to chest", -0.5, 0.5, 0.1f, 0.0);
+	controls[XRIGHTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right knee X leg-length to chest", -0.25, 0.75, 0.1f, 0.1);
+	controls[YRIGHTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right knee Y leg-length to chest", -0.5, 0.5, 0.1f, -0.5);
+	controls[ZRIGHTKNEEPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right knee Z leg-length to chest", -0.5, 0.5, 0.1f, 0.0);
+
+	controls[XLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left foot X leg-length to chest", -1, 1, 0.1f, -0.1);
+	controls[YLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left foot Y leg-length to chest", -1.5, 0.5, 0.1f, -1.5);
+	controls[ZLEFTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Left foot Z leg-length to chest", -1, 1, 0.1f, 0.0);
+	controls[XRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right foot X leg-length to chest", -1, 1, 0.1f, 0.1);
+	controls[YRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right foot Y leg-length to chest", -1.5, 0.5, 0.1f, -1.5);
+	controls[ZRIGHTFOOTPOS_INVERSE_KINEMATICS] = ModelerControl("Inverse Kinematics: Right foot Z leg-length to chest", -1, 1, 0.1f, 0.0);
 	ModelerApplication::Instance()->Init(&createSampleModel, controls, NUMCONTROLS);
 	return ModelerApplication::Instance()->Run();
 }
