@@ -63,6 +63,7 @@ void ModelerApplication::Init(ModelerViewCreator_f createView,
     int i;
 
 	m_animating   = false;
+    m_inverseKinematics = false;
 	m_numControls = numControls;
 
     // ********************************************************
@@ -82,6 +83,7 @@ void ModelerApplication::Init(ModelerViewCreator_f createView,
 
 	m_ui->m_controlsPack->begin();
     // For each control, add appropriate objects to the user interface
+    //
     for (i=0; i<m_numControls; i++)
     {
         // Add the entry to the selection box
@@ -157,6 +159,11 @@ bool ModelerApplication::GetAnimating()
     return m_animating;
 }
 
+bool ModelerApplication::GetInverseKinematics()
+{
+    return m_inverseKinematics;
+}
+
 void ModelerApplication::ShowControl(int controlNumber)
 {
     m_controlLabelBoxes[controlNumber]->show();
@@ -178,9 +185,15 @@ void ModelerApplication::SliderCallback(Fl_Slider *, void *)
 
 void ModelerApplication::RedrawLoop(void*)
 {
-	if (ModelerApplication::Instance()->m_animating)
-		ModelerApplication::Instance()->m_ui->m_modelerView->redraw();
+    bool animate = ModelerApplication::Instance()->m_animating;
+    bool kinematics = ModelerApplication::Instance()->m_inverseKinematics;
+    if (animate || kinematics) {
+        ModelerApplication::Instance()->m_ui->m_modelerView->redraw();
+    }
+		
 
+ //   if (ModelerApplication::Instance() ->m_inverseKinematics)
+ //       ModelerApplication::Instance() -> m_ui->m_modelerView->redraw();
 	// 1/50 second update is good enough
 	Fl::add_timeout(0.025, ModelerApplication::RedrawLoop, NULL);
 }

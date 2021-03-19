@@ -51,6 +51,7 @@ public:
     double GetControlValue(int controlNumber);
     void   SetControlValue(int controlNumber, double value);
 	bool   GetAnimating();
+	bool   GetInverseKinematics();
 private:
 	// Private for singleton
 	ModelerApplication() : m_numControls(-1) {}
@@ -77,6 +78,7 @@ private:
 
 	// Just a flag for updates
 	bool m_animating;
+	bool m_inverseKinematics;
 };
 
 #endif

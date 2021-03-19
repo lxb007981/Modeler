@@ -60,9 +60,12 @@ private:
   static void cb_FrameAll(Fl_Menu_*, void*);
 public:
   static Fl_Menu_Item *m_controlsAnimOnMenu;
+  static Fl_Menu_Item* m_controlsInverseKinematicsOnMenu;
 private:
   inline void cb_m_controlsAnimOnMenu_i(Fl_Menu_*, void*);
   static void cb_m_controlsAnimOnMenu(Fl_Menu_*, void*);
+  inline void cb_m_controlsInverseKinematicsOnMenu_i(Fl_Menu_*, void*);
+  static void cb_m_controlsInverseKinematicsOnMenu(Fl_Menu_*, void*);
 public:
   Fl_Browser *m_controlsBrowser;
 private:

@@ -254,6 +254,13 @@ void ModelerUserInterface::cb_m_controlsAnimOnMenu(Fl_Menu_* o, void* v) {
   ((ModelerUserInterface*)(o->parent()->user_data()))->cb_m_controlsAnimOnMenu_i(o,v);
 }
 
+inline void ModelerUserInterface::cb_m_controlsInverseKinematicsOnMenu_i(Fl_Menu_*, void*) {
+	ModelerApplication::Instance()->m_inverseKinematics = (m_controlsInverseKinematicsOnMenu->value() == 0) ? false : true;
+}
+void ModelerUserInterface::cb_m_controlsInverseKinematicsOnMenu(Fl_Menu_* o, void* v) {
+	((ModelerUserInterface*)(o->parent()->user_data()))->cb_m_controlsInverseKinematicsOnMenu_i(o, v);
+}
+
 Fl_Menu_Item ModelerUserInterface::menu_m_controlsMenuBar[] = {
  {"File", 0,  0, 0, 64, 0, 0, 14, 0},
  {"Save Raytracer File", 0,  (Fl_Callback*)ModelerUserInterface::cb_Save, 0, 0, 0, 0, 14, 0},
@@ -274,12 +281,16 @@ Fl_Menu_Item ModelerUserInterface::menu_m_controlsMenuBar[] = {
  {"Frame all", 0,  (Fl_Callback*)ModelerUserInterface::cb_FrameAll, 0, 0, 0, 0, 14, 0},
  {0},
  {"Animate", 0,  0, 0, 64, 0, 0, 14, 0},
- {"Enable", 0,  (Fl_Callback*)ModelerUserInterface::cb_m_controlsAnimOnMenu, 0, 2, 0, 0, 14, 0},
+ {"Enable Animation", 0,  (Fl_Callback*)ModelerUserInterface::cb_m_controlsAnimOnMenu, 0, 2, 0, 0, 14, 0},
+ {0},
+ {"Inverse Kinematics", 0,  0, 0, 64, 0, 0, 14, 0},
+ {"Inverse Kinematics (see scroll control)", 0,  (Fl_Callback*)ModelerUserInterface::cb_m_controlsInverseKinematicsOnMenu, 0, 2, 0, 0, 14, 0},
  {0},
  {0}
 };
 // 11-01-2001: fixed bug that caused animation problems
 Fl_Menu_Item* ModelerUserInterface::m_controlsAnimOnMenu = ModelerUserInterface::menu_m_controlsMenuBar + 19;
+Fl_Menu_Item* ModelerUserInterface::m_controlsInverseKinematicsOnMenu = ModelerUserInterface::menu_m_controlsMenuBar + 22;
 
 inline void ModelerUserInterface::cb_m_controlsBrowser_i(Fl_Browser*, void*) {
   for (int i=0; i<ModelerApplication::Instance()->m_numControls; i++) {
