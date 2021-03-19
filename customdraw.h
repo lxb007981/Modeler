@@ -19,4 +19,5 @@ void loadTextureImage(char* iname); //call it before drawTorus()
 
 void drawTorus(double Radius = 5, double TubeRadius = 1, int numSegSides = 20, int numSeg = 30);
 
+void unbindTexture();
 #endif

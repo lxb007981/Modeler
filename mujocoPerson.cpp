@@ -36,31 +36,6 @@ void MujocoPerson::draw()
 	// put the light source
 	positionLightSource(VAL(XLIGHT), VAL(YLIGHT), VAL(ZLIGHT), VAL(LIGHTINTENSITY));
 
-
-
-	glPushMatrix();
-	/*
-		setDiffuseColor(COLOR_BROWN);
-		Vec3d vertex1{ 0,0,0 };
-		Vec3d vertex2{ 0,2.5,0 };
-		marchingCube instance;
-		instance.drawTwoMetaBalls(vertex1, 1, vertex2, 1);
-		glTranslated(4, 0, 0);
-		drawSphere(1);
-		glTranslated(0, 2.5, 0);
-		drawSphere(1);
-	*/
-		setDiffuseColor(COLOR_BROWN);
-		Vec3d vertex1{ 0,0,0 };
-		Vec3d vertex2{ 1.5,2.598076211353316,0 };
-		Vec3d vertex3{ 3,0,0 };
-		marchingCube instance;
-		instance.drawThreeMetaBalls(vertex1, 1, vertex2, 1, vertex3, 1);
-
-	glPopMatrix();
-	return;
-
-
 	// draw the floor
 	setAmbientColor(.1f, .1f, .1f);
 	setDiffuseColor(COLOR_RED);
@@ -117,6 +92,26 @@ void MujocoPerson::draw()
 				glRotated(VAL(ZHEADROTATE), 0.0, 0.0, 1.0); // left right lean rotation
 				glTranslated(0, neckLength, 0); // this translation is the neck
 				drawSphere(headR);
+				if (VAL(METABALLON))
+				{
+					setDiffuseColor(COLOR_BLUE);
+					glPushMatrix();
+						glTranslated(-1.4, -3.5, 3);
+						Vec3d vertex1{ 0,0,0 };
+						Vec3d vertex2{ 1.5,2.598076211353316,0 };
+						Vec3d vertex3{ 3,0,0 };
+						double r1 = 1, r2 = 1, r3 = 1;
+						if (isAnimating)
+						{
+							r1 = 1.5 * abs(sin(currentFrame * PI / 180));
+							r2 = 1.5 * abs(sin(currentFrame * PI / 180 + PI / 6));
+							r3 = 1 * abs(sin(currentFrame * PI / 180 + PI / 3));
+						}
+						marchingCube instance;
+						instance.drawThreeMetaBalls(vertex1, r1, vertex2, r2, vertex3, r3);
+					glPopMatrix();
+					setDiffuseColor(COLOR_BROWN);
+				}
 				glPushMatrix();
 					setDiffuseColor(COLOR_GREEN);
 					glRotated(-90, 1, 0, 0);
@@ -158,7 +153,7 @@ void MujocoPerson::draw()
 				glTranslated(shoulderWidth / 2 + shoulderWidth / 5 + shoulderButR, 0, 0);
 				if (isAnimating)
 				{
-					ModelerApplication::Instance()->SetControlValue(XRIGHTARMROTATE, 40 * (-1) * sin(currentFrame * PI / 180) + 90);
+					ModelerApplication::Instance()->SetControlValue(XRIGHTARMROTATE, 30 * (-1) * sin(currentFrame * PI / 180) + 90);
 				}
 				glRotated(VAL(XRIGHTARMROTATE), 1.0, 0.0, 0.0); // forward backward rotation
 				glRotated(VAL(ZRIGHTARMROTATE), 0.0, 0.0, 1.0);
@@ -184,11 +179,22 @@ void MujocoPerson::draw()
 		{
 			ModelerApplication::Instance()->SetControlValue(XBELLYROTATE, 50 * sin(currentFrame * PI / 180));
 		}
+
 		glRotated(VAL(YBELLYROTATE), 0.0, 1.0, 0.0); // allow belly to rotate slightly from the chest
 		glRotated(VAL(XBELLYROTATE), 1.0, 0.0, 0.0);
 		glRotated(VAL(ZBELLYROTATE), 0.0, 0.0, 1.0);
 		glTranslated(0, -bellyButR - chestButR - VAL(BELLYLENGTH)/2, 0); // position of middle belly
 		
+		if (VAL(TORUSON))
+		{
+			glPushMatrix();
+			glRotated(90, 1, 0, 0);
+			loadTextureImage("my_texture.bmp");
+			drawTorus(6, 0.5, 20, 30);
+			unbindTexture();
+			glPopMatrix();
+		}
+
 		glPushMatrix(); // push the middle belly matrix to draw hip
 			glRotated(90.0, 0.0, 1.0, 0.0); // belly torsor is horizontal
 			glTranslated(0, 0, -bellyWidth / 2);
@@ -338,6 +344,9 @@ int main()
 	controls[LSYSTEMINITIALLENGTH] = ModelerControl("L-system initial length of cube", 0.5, 1, 0.1, 1);
 	controls[LSYSTEMSPEADANGLE] = ModelerControl("L-system spread angle", 1, 89, 1, 45);
 	//controls[LSYSTEMNUMSPREAD] = ModelerControl("L-system number of spreads", 2, 6, 1, 3);
+	controls[METABALLON] = ModelerControl("Summon MetaBall", 0, 1, 1, 0);
+	controls[TORUSON] = ModelerControl("Summon Torus", 0, 1, 1, 0);
+
 	ModelerApplication::Instance()->Init(&createSampleModel, controls, NUMCONTROLS);
 	return ModelerApplication::Instance()->Run();
 }

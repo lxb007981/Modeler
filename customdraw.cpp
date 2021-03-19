@@ -93,7 +93,7 @@ void drawTorus(double Radius, double TubeRadius, int numSegSides, int numSeg)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, textureImageWidth,
         textureImageHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE,
         textureImage);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
     glEnable(GL_TEXTURE_2D);
     glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_DECAL);
     glBindTexture(GL_TEXTURE_2D, texName);
@@ -134,4 +134,7 @@ void drawTorus(double Radius, double TubeRadius, int numSegSides, int numSeg)
         cosTheta = cosTheta1;
         sinTheta = sinTheta1;
     }
+}
+void unbindTexture() {
+    glDeleteTextures(1, &texName);
 }
